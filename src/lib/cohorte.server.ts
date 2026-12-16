@@ -28,7 +28,7 @@ Deben ser exactamente 4, en este orden:
 Cada pregunta en español, de menos de 110 caracteres, sin datos personales.`;
 
 const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"] as const;
-const ATTEMPTS_PER_MODEL = 2;
+const ATTEMPTS_PER_MODEL = 3;
 
 const geminiResponse = z.object({
   candidates: z
@@ -46,7 +46,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Calls Gemini with the owner's key. On demand peaks (HTTP 503 or 429) it retries the same
- * model once and then moves to the next model in the list.
+ * model a few times and then moves to the next model in the list.
  */
 async function complete(system: string, contents: HistoryTurn[], json: boolean): Promise<string> {
   const apiKey = process.env["GEMINI_API_KEY"];

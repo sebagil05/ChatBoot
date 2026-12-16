@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Gemini is called only from `src/lib/cohorte.server.ts` with the `GEMINI_API_KEY` secret (the owner's own key, not the Lovable AI Gateway); never expose it through a `VITE_` variable. Why: the owner chose their own key and it must stay out of the browser.
+- Privacy, referral and reply-parsing rules live in `src/lib/cohorte.ts` and are applied both in the chat UI and in the server function. Why: the server function is public, so the checks cannot be UI-only.
+- Chat history is kept in the browser's localStorage in Gemini role format (`user`/`model`), by the owner's request; there is no database.
