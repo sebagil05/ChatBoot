@@ -71,6 +71,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-brand: var(--brand);
+  --color-button-border: var(--button-border);
   --color-brand-soft: var(--brand-soft);
   --color-bubble: var(--bubble);
   --color-ink: var(--ink);
@@ -111,8 +112,9 @@
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.98 0 0);
-  --sidebar-foreground: oklch(0.21 0.02 265);
+  /* aside: purple #7604B5 with white text */
+  --sidebar: oklch(0.4488 0.2291 306.35);
+  --sidebar-foreground: oklch(1 0 0);
   --sidebar-primary: oklch(0.21 0.03 265);
   --sidebar-primary-foreground: oklch(1 0 0);
   --sidebar-accent: oklch(0.967 0 0);
@@ -121,6 +123,8 @@
   --sidebar-ring: oklch(0.64 0.13 167);
   /* cohorte. palette: emerald accent, soft bubbles and status tints */
   --brand: oklch(0.64 0.13 167);
+  /* gold #FFD700 outline shared by every button */
+  --button-border: oklch(0.8868 0.1822 95.33);
   --brand-soft: oklch(0.96 0.035 167);
   --bubble: oklch(0.967 0 0);
   --ink: oklch(0.21 0.03 265);
