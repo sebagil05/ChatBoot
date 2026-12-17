@@ -206,23 +206,23 @@ export function CohorteApp() {
       )}
       <aside
         className={cn(
-          "z-30 flex h-full w-[280px] shrink-0 flex-col gap-6 overflow-y-auto border-r border-border bg-sidebar p-4 text-sidebar-foreground",
+          "z-30 flex h-full w-[280px] shrink-0 flex-col gap-6 overflow-y-auto bg-sidebar bg-(image:--gradient-sidebar) p-4 text-sidebar-foreground",
           "fixed inset-y-0 left-0 md:static",
           !sidebarOpen && "hidden",
         )}
       >
         <div className="flex items-center justify-between pt-1">
           <div className="flex items-center gap-2 text-xl font-bold tracking-tight">
-            <Spark className="text-lg" />
+            <Spark className="text-lg text-gold" />
             <span>
-              cohorte<span className="text-brand">.</span>
+              cohorte<span className="text-gold">.</span>
             </span>
           </div>
           <button
             type="button"
             aria-label="Ocultar barra lateral"
             onClick={() => setSidebarOpen(false)}
-            className="rounded-md border-2 border-button-border px-2 py-1 text-lg text-sidebar-foreground transition-colors hover:bg-sidebar-foreground/15"
+            className="rounded-md border-[1.5px] border-button-border px-2 py-1 text-lg text-sidebar-foreground transition-colors hover:bg-sidebar-foreground/15"
           >
             ◫
           </button>
@@ -231,7 +231,7 @@ export function CohorteApp() {
         <button
           type="button"
           onClick={newChat}
-          className="flex items-center justify-between rounded-xl border-2 border-button-border bg-background px-4 py-3 text-[15px] font-medium text-foreground transition-colors hover:bg-accent"
+          className="flex items-center justify-between rounded-xl border-[1.5px] border-button-border bg-sidebar-foreground/10 px-4 py-3 text-[15px] font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-foreground/20"
         >
           <span className="flex items-center gap-2">
             <span aria-hidden>✎</span> Nuevo chat
@@ -261,12 +261,12 @@ export function CohorteApp() {
               </p>
             </div>
           </div>
-          <div className="rounded-xl border border-border bg-background p-4 text-foreground">
-            <span className="mb-3 inline-flex size-9 items-center justify-center rounded-lg bg-brand-soft text-brand">
+          <div className="rounded-xl border border-sidebar-foreground/20 bg-sidebar-foreground/10 p-4">
+            <span className="mb-3 inline-flex size-9 items-center justify-center rounded-lg bg-gold/20 text-gold">
               <ShieldCheck className="size-5" aria-hidden />
             </span>
             <p className="text-[15px] font-semibold">Tu criterio, siempre primero</p>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-1 text-sm leading-relaxed text-sidebar-foreground/80">
               Este asistente te ayuda a aprender. No reemplaza a una persona ni a un especialista.
               Para temas personales, busca acompañamiento humano.
             </p>
@@ -275,14 +275,14 @@ export function CohorteApp() {
       </aside>
 
       <main className="flex h-full min-w-0 flex-1 flex-col">
-        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3 md:px-8">
+        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card px-4 py-3 md:px-8">
           <div className="flex min-w-0 items-center gap-3">
             {!sidebarOpen && (
               <button
                 type="button"
                 aria-label="Mostrar barra lateral"
                 onClick={() => setSidebarOpen(true)}
-                className="shrink-0 rounded-md border-2 border-button-border px-2 py-1 text-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="shrink-0 rounded-md border-[1.5px] border-button-border px-2 py-1 text-lg text-brand transition-colors hover:bg-accent"
               >
                 ◫
               </button>
@@ -300,7 +300,7 @@ export function CohorteApp() {
               </p>
             </div>
           </div>
-          <div className="hidden items-center gap-2 rounded-full border border-border px-4 py-2 text-sm text-muted-foreground sm:flex">
+          <div className="hidden items-center gap-2 rounded-full bg-brand-soft px-4 py-2 text-sm font-medium text-brand sm:flex">
             <ShieldCheck className="size-4 text-brand" aria-hidden />
             Un espacio seguro para aprender
           </div>
@@ -334,7 +334,7 @@ export function CohorteApp() {
         <div className="px-4 pb-4 pt-2">
           <form
             onSubmit={onSubmit}
-            className="mx-auto flex w-full max-w-3xl items-center gap-2 rounded-full border border-border bg-background py-2 pl-6 pr-2 shadow-sm focus-within:border-muted-foreground"
+            className="mx-auto flex w-full max-w-3xl items-center gap-2 rounded-full border border-border bg-card py-2 pl-6 pr-2 shadow-lift focus-within:border-brand"
           >
             <input
               value={input}
@@ -348,8 +348,8 @@ export function CohorteApp() {
               aria-label="Enviar consulta"
               disabled={!hasText || status === "loading"}
               className={cn(
-                "flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-button-border text-lg transition-colors",
-                hasText ? "bg-ink text-primary-foreground" : "bg-muted text-muted-foreground",
+                "flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-button-border text-lg transition-colors",
+                hasText ? "bg-brand text-primary-foreground hover:bg-brand-deep" : "bg-muted text-muted-foreground",
               )}
             >
               ↑
@@ -393,7 +393,7 @@ export function CohorteApp() {
                   href={activeSource.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex max-w-full items-center gap-2 rounded-lg border-2 border-button-border bg-ink px-4 py-2 font-medium text-primary-foreground"
+                  className="inline-flex max-w-full items-center gap-2 rounded-lg border-[1.5px] border-button-border bg-brand px-4 py-2 font-medium text-primary-foreground transition-colors hover:bg-brand-deep"
                 >
                   <span className="truncate">Abrir fuente oficial</span> ↗
                 </a>
@@ -418,19 +418,22 @@ export function CohorteApp() {
 function StatusCard({ status, turns }: { status: Status; turns: number }) {
   const view = {
     idle: {
-      box: "bg-background border-border",
-      dot: "bg-brand",
+      box: "bg-sidebar-foreground/10 border-sidebar-foreground/20 text-sidebar-foreground",
+      sub: "text-sidebar-foreground/80",
+      dot: "bg-gold",
       title: "Listo para consultar",
       subtitle: turns === 0 ? "Memoria limpia (0 turnos)" : `Memoria activa: ${turns} turnos`,
     },
     loading: {
-      box: "bg-warn-soft border-warn-border",
+      box: "bg-warn-soft border-warn-border text-foreground",
+      sub: "text-muted-foreground",
       dot: "bg-warn animate-pulse",
       title: "Procesando solicitud...",
       subtitle: `Leyendo contexto (${Math.max(turns - 1, 0)} turnos previos)`,
     },
     error: {
-      box: "bg-danger-soft border-danger-border",
+      box: "bg-danger-soft border-danger-border text-foreground",
+      sub: "text-muted-foreground",
       dot: "bg-destructive",
       title: "Error en la solicitud",
       subtitle: "No se pudo obtener respuesta. Inténtalo de nuevo.",
@@ -440,14 +443,14 @@ function StatusCard({ status, turns }: { status: Status; turns: number }) {
   return (
     <div
       role="status"
-      className={cn("grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-xl border p-4 text-foreground", view.box)}
+      className={cn("grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-xl border p-4", view.box)}
     >
       <span className={cn("mt-1.5 size-2.5 rounded-full", view.dot)} aria-hidden />
       <div>
         <p className="text-[15px] font-semibold">{view.title}</p>
-        <p className="text-sm text-muted-foreground">{view.subtitle}</p>
+        <p className={cn("text-sm", view.sub)}>{view.subtitle}</p>
         {status === "idle" && turns > 0 && (
-          <p className="text-xs text-muted-foreground">Contexto guardado en la sesión</p>
+          <p className={cn("text-xs", view.sub)}>Contexto guardado en la sesión</p>
         )}
       </div>
     </div>
@@ -463,7 +466,7 @@ function EmptyState({
 }) {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col items-center justify-center px-4 py-10 text-center">
-      <span className="flex size-14 items-center justify-center rounded-full bg-ink text-xl text-primary-foreground">
+      <span className="flex size-14 items-center justify-center rounded-full bg-brand text-xl text-gold shadow-lift ring-3 ring-gold/40">
         <Spark />
       </span>
       <h2 className="mt-6 text-3xl font-bold tracking-tight">¿Qué deseas consultar hoy?</h2>
@@ -477,9 +480,9 @@ function EmptyState({
             key={`${s.category}-${s.question}`}
             type="button"
             onClick={() => onPick(s.question)}
-            className="rounded-2xl border-2 border-button-border bg-background px-5 py-6 transition-colors hover:bg-brand-soft/40"
+            className="rounded-2xl border-[1.5px] border-button-border bg-card px-5 py-6 transition-all hover:-translate-y-0.5 hover:bg-brand-soft hover:shadow-lift"
           >
-            <span className="block text-base font-semibold">{s.category}</span>
+            <span className="block text-base font-semibold text-brand">{s.category}</span>
             <span className="mt-1 block text-[15px] text-muted-foreground">{s.question}</span>
           </button>
         ))}
@@ -491,7 +494,7 @@ function EmptyState({
 function AssistantShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
-      <span className="flex size-8 items-center justify-center rounded-full bg-ink text-sm text-primary-foreground">
+      <span className="flex size-8 items-center justify-center rounded-full bg-brand text-sm text-gold">
         <Spark />
       </span>
       <div className="min-w-0">
@@ -622,7 +625,7 @@ function ClarifyCard({
   const choice = selected === OTHER ? custom.trim() : selected;
 
   return (
-    <div className="rounded-xl border border-border bg-background p-4">
+    <div className="rounded-xl border border-border bg-card p-4">
       <p className="text-[15px] font-semibold">{message.question}</p>
       {done ? (
         <p className="mt-2 text-sm text-muted-foreground">Elegiste: {message.chosen}</p>
@@ -632,7 +635,7 @@ function ClarifyCard({
             aria-label="Elige una opción"
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
-            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-[15px]"
+            className="w-full rounded-lg border border-input bg-card px-3 py-2 text-[15px]"
           >
             <option value={message.options[0]}>{message.options[0]}</option>
             <option value={message.options[1]}>{message.options[1]}</option>
@@ -645,14 +648,14 @@ function ClarifyCard({
               onChange={(e) => setCustom(e.target.value)}
               placeholder="Escribe tu opción"
               aria-label="Otra opción"
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-[15px]"
+              className="w-full rounded-lg border border-input bg-card px-3 py-2 text-[15px]"
             />
           )}
           <button
             type="button"
             disabled={!choice || busy}
             onClick={() => onChoose(message.id, choice)}
-            className="self-start rounded-lg border-2 border-button-border bg-ink px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            className="self-start rounded-lg border-[1.5px] border-button-border bg-brand px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-brand-deep disabled:opacity-50"
           >
             Confirmar
           </button>
