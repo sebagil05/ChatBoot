@@ -111,7 +111,9 @@ export function CohorteApp() {
   }, [messages, hydrated]);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    // The empty state starts at its top so the heading stays visible on small screens.
+    const top = messages.length === 0 ? 0 : (scrollRef.current?.scrollHeight ?? 0);
+    scrollRef.current?.scrollTo({ top, behavior: "smooth" });
   }, [messages, status]);
 
   const turns = messages.filter((m) => m.kind === "user" && !m.blocked).length;
@@ -367,8 +369,8 @@ export function CohorteApp() {
       </main>
 
       <Dialog open={activeSource !== null} onOpenChange={(open) => !open && setActiveSource(null)}>
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl bg-card sm:rounded-2xl">
+          <DialogHeader className="pr-6 text-left">
             <DialogTitle>Verificación de Fuente</DialogTitle>
             <DialogDescription>
               Contrasta la respuesta del asistente con la fuente antes de darla por cierta.
@@ -378,7 +380,7 @@ export function CohorteApp() {
             <div className="space-y-4 text-sm">
               <div>
                 <p className="text-xs font-semibold tracking-wider text-muted-foreground">FUENTE</p>
-                <p className="mt-1 text-base font-semibold">{activeSource.name}</p>
+                <p className="mt-1 text-base font-semibold wrap-break-word">{activeSource.name}</p>
               </div>
               {activeSource.excerpt && (
                 <div>
@@ -465,22 +467,22 @@ function EmptyState({
   onPick: (text: string) => void;
 }) {
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col items-center justify-center px-4 py-10 text-center">
+    <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col items-center justify-center px-4 py-6 text-center sm:py-10">
       <span className="flex size-14 items-center justify-center rounded-full bg-brand text-xl text-gold shadow-lift ring-3 ring-gold/40">
         <Spark />
       </span>
-      <h2 className="mt-6 text-3xl font-bold tracking-tight">¿Qué deseas consultar hoy?</h2>
-      <p className="mt-3 max-w-3xl text-base text-muted-foreground">
+      <h2 className="mt-4 text-2xl font-bold tracking-tight sm:mt-6 sm:text-3xl">¿Qué deseas consultar hoy?</h2>
+      <p className="mt-2 max-w-3xl text-[15px] text-muted-foreground sm:mt-3 sm:text-base">
         Pregunta sobre conceptos técnicos, historia, programación o temas de la cohorte. Cada
         respuesta incluirá su fuente verificable.
       </p>
-      <div className="mt-8 grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid w-full grid-cols-1 gap-3 sm:mt-8 sm:grid-cols-2 sm:gap-4">
         {suggestions.map((s) => (
           <button
             key={`${s.category}-${s.question}`}
             type="button"
             onClick={() => onPick(s.question)}
-            className="rounded-2xl border-[1.5px] border-button-border bg-card px-5 py-6 transition-all hover:-translate-y-0.5 hover:bg-brand-soft hover:shadow-lift"
+            className="rounded-2xl border-[1.5px] border-button-border bg-card px-5 py-4 transition-all sm:py-6 hover:-translate-y-0.5 hover:bg-brand-soft hover:shadow-lift"
           >
             <span className="block text-base font-semibold text-brand">{s.category}</span>
             <span className="mt-1 block text-[15px] text-muted-foreground">{s.question}</span>
