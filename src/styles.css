@@ -131,9 +131,14 @@
   --gold: oklch(0.8868 0.1822 95.33);
   /* gold outline shared by every button */
   --button-border: var(--gold);
+  /* soft lavender wash behind the chat so it is not plain white */
+  --gradient-chat:
+    radial-gradient(60% 45% at 10% 0%, oklch(0.88 0.09 306 / 0.75), transparent 70%),
+    radial-gradient(55% 45% at 100% 100%, oklch(0.86 0.1 306 / 0.65), transparent 70%),
+    linear-gradient(180deg, oklch(0.975 0.015 306), oklch(0.95 0.035 306));
   --gradient-sidebar: linear-gradient(170deg, var(--brand) 0%, var(--brand-deep) 100%);
   --brand-soft: oklch(0.955 0.03 306);
-  --bubble: oklch(0.945 0.035 306);
+  --bubble: oklch(0.9 0.065 306);
   --ink: oklch(0.21 0.03 265);
   --warn: oklch(0.72 0.16 70);
   --warn-soft: oklch(0.987 0.022 95.3);

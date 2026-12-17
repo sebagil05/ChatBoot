@@ -276,8 +276,8 @@ export function CohorteApp() {
         </section>
       </aside>
 
-      <main className="flex h-full min-w-0 flex-1 flex-col">
-        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card px-4 py-3 md:px-8">
+      <main className="flex h-full min-w-0 flex-1 flex-col bg-(image:--gradient-chat)">
+        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-card/70 px-4 py-3 backdrop-blur-md md:px-8">
           <div className="flex min-w-0 items-center gap-3">
             {!sidebarOpen && (
               <button
