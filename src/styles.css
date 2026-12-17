@@ -72,7 +72,7 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --color-brand: var(--brand);
   --color-button-border: var(--button-border);
-  --color-gold: var(--gold);
+  --color-highlight: var(--highlight);
   --color-brand-deep: var(--brand-deep);
   --shadow-lift: 0 10px 30px -12px color-mix(in oklab, var(--brand) 45%, transparent);
   --color-brand-soft: var(--brand-soft);
@@ -125,12 +125,12 @@
   --sidebar-border: oklch(0.928 0.006 264.5);
   --sidebar-ring: oklch(0.64 0.13 167);
   /* cohorte. palette: emerald accent, soft bubbles and status tints */
-  /* brand purple #7604B5 leads; gold #FFD700 is the thin accent */
+  /* brand purple #7604B5 leads; orchid pink #F472B6 is the thin accent */
   --brand: oklch(0.4488 0.2291 306.35);
   --brand-deep: oklch(0.3 0.17 303);
-  --gold: oklch(0.8868 0.1822 95.33);
-  /* gold outline shared by every button */
-  --button-border: var(--gold);
+  --highlight: oklch(0.718 0.202 349.76);
+  /* highlight outline shared by every button */
+  --button-border: var(--highlight);
   /* soft lavender wash behind the chat so it is not plain white */
   --gradient-chat:
     radial-gradient(60% 45% at 10% 0%, oklch(0.88 0.09 306 / 0.75), transparent 70%),

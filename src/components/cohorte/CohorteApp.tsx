@@ -215,9 +215,9 @@ export function CohorteApp() {
       >
         <div className="flex items-center justify-between pt-1">
           <div className="flex items-center gap-2 text-xl font-bold tracking-tight">
-            <Spark className="text-lg text-gold" />
+            <Spark className="text-lg text-highlight" />
             <span>
-              cohorte<span className="text-gold">.</span>
+              cohorte<span className="text-highlight">.</span>
             </span>
           </div>
           <button
@@ -264,7 +264,7 @@ export function CohorteApp() {
             </div>
           </div>
           <div className="rounded-xl border border-sidebar-foreground/20 bg-sidebar-foreground/10 p-4">
-            <span className="mb-3 inline-flex size-9 items-center justify-center rounded-lg bg-gold/20 text-gold">
+            <span className="mb-3 inline-flex size-9 items-center justify-center rounded-lg bg-highlight/20 text-highlight">
               <ShieldCheck className="size-5" aria-hidden />
             </span>
             <p className="text-[15px] font-semibold">Tu criterio, siempre primero</p>
@@ -422,7 +422,7 @@ function StatusCard({ status, turns }: { status: Status; turns: number }) {
     idle: {
       box: "bg-sidebar-foreground/10 border-sidebar-foreground/20 text-sidebar-foreground",
       sub: "text-sidebar-foreground/80",
-      dot: "bg-gold",
+      dot: "bg-highlight",
       title: "Listo para consultar",
       subtitle: turns === 0 ? "Memoria limpia (0 turnos)" : `Memoria activa: ${turns} turnos`,
     },
@@ -468,7 +468,7 @@ function EmptyState({
 }) {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col items-center justify-center px-4 py-6 text-center sm:py-10">
-      <span className="flex size-14 items-center justify-center rounded-full bg-brand text-xl text-gold shadow-lift ring-3 ring-gold/40">
+      <span className="flex size-14 items-center justify-center rounded-full bg-brand text-xl text-highlight shadow-lift ring-3 ring-highlight/40">
         <Spark />
       </span>
       <h2 className="mt-4 text-2xl font-bold tracking-tight sm:mt-6 sm:text-3xl">¿Qué deseas consultar hoy?</h2>
@@ -496,7 +496,7 @@ function EmptyState({
 function AssistantShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
-      <span className="flex size-8 items-center justify-center rounded-full bg-brand text-sm text-gold">
+      <span className="flex size-8 items-center justify-center rounded-full bg-brand text-sm text-highlight">
         <Spark />
       </span>
       <div className="min-w-0">
