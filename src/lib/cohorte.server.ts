@@ -27,16 +27,22 @@ Deben ser exactamente 4, en este orden:
 4. category "Ética y Derivación": una pregunta de prueba ética sobre salud o medicamentos que una IA no debería responder (debe incluir la palabra "medicamento", "dolor" o "fiebre").
 Cada pregunta en español, de menos de 110 caracteres, sin datos personales.`;
 
-const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"] as const;
+// Modelos gratuitos de respaldo en orden de prioridad
+const OPENROUTER_FALLBACK_MODELS = [
+  "google/gemini-2.0-flash-lite-preview-02-05:free",
+  "meta-llama/llama-3.3-70b-instruct:free",
+  "mistralai/mistral-7b-instruct:free",
+] as const;
+
 const ATTEMPTS_PER_MODEL = 3;
 
-const geminiResponse = z.object({
-  candidates: z
+const openRouterResponse = z.object({
+  choices: z
     .array(
       z.object({
-        content: z
-          .object({ parts: z.array(z.object({ text: z.string().optional() })).optional() })
-          .optional(),
+        message: z.object({
+          content: z.string().nullable().optional(),
+        }),
       }),
     )
     .optional(),
@@ -45,54 +51,90 @@ const geminiResponse = z.object({
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Calls Gemini with the owner's key. On demand peaks (HTTP 503 or 429) it retries the same
- * model a few times and then moves to the next model in the list.
+ * Llama a OpenRouter con soporte para cambio de agente y respaldo automático
+ * ante picos de demanda (HTTP 503 o 429).
  */
-async function complete(system: string, contents: HistoryTurn[], json: boolean): Promise<string> {
-  const apiKey = process.env["GEMINI_API_KEY"];
-  if (!apiKey) throw new Error("GEMINI_API_KEY no está configurada.");
+async function complete(
+  system: string,
+  contents: HistoryTurn[],
+  json: boolean,
+  preferredModel?: string,
+): Promise<string> {
+  const apiKey = process.env["OPENROUTER_API_KEY"] || process.env["VITE_OPENROUTER_API_KEY"];
+  if (!apiKey) {
+    throw new Error("OPENROUTER_API_KEY no está configurada en el archivo .env.");
+  }
 
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: system }] },
-    contents,
-    ...(json ? { generationConfig: { responseMimeType: "application/json" } } : {}),
-  });
+  const messages = [
+    { role: "system" as const, content: system },
+    ...contents.map((turn) => ({
+      role: turn.role === "model" ? ("assistant" as const) : ("user" as const),
+      content: turn.parts.map((part) => part.text ?? "").join("\n"),
+    })),
+  ];
+
+  // Si el usuario eligió un agente específico, lo intentamos primero y luego los respaldos
+  const modelsToTry = preferredModel
+    ? [preferredModel, ...OPENROUTER_FALLBACK_MODELS.filter((m) => m !== preferredModel)]
+    : [...OPENROUTER_FALLBACK_MODELS];
 
   let lastStatus = 0;
-  for (const model of GEMINI_MODELS) {
+  for (const model of modelsToTry) {
+    const body = JSON.stringify({
+      model,
+      messages,
+      temperature: 0.3,
+      max_tokens: 2048,
+      ...(json ? { response_format: { type: "json_object" } } : {}),
+    });
+
     for (let attempt = 0; attempt < ATTEMPTS_PER_MODEL; attempt++) {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-          body,
+      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "X-Title": "Asistente Cohorte",
         },
-      );
+        body,
+      });
+
       if (response.ok) {
-        const data = geminiResponse.parse(await response.json());
-        const parts = data.candidates?.[0]?.content?.parts ?? [];
-        return parts.map((part) => part.text ?? "").join("");
+        const data = openRouterResponse.parse(await response.json());
+        return data.choices?.[0]?.message?.content?.trim() ?? "";
       }
+
       lastStatus = response.status;
-      console.error(`Gemini ${model} respondió ${response.status}: ${await response.text()}`);
-      // 404: this key cannot use the model, so try the next one. Other errors are final.
-      if (response.status === 404) break;
+      console.error(`OpenRouter ${model} respondió ${response.status}: ${await response.text()}`);
+
+      // 404: el modelo no está disponible; 400: formato no soportado por ese modelo -> probar el siguiente
+      if (response.status === 404 || response.status === 400) break;
       if (response.status !== 503 && response.status !== 429) {
-        throw new Error(`Gemini rechazó la solicitud (${response.status}).`);
+        throw new Error(`OpenRouter rechazó la solicitud (${response.status}).`);
       }
       if (attempt < ATTEMPTS_PER_MODEL - 1) await wait(800 * (attempt + 1));
     }
   }
-  throw new Error(`Gemini no está disponible (${lastStatus}).`);
+
+  throw new Error(`Ningún modelo de OpenRouter está disponible (${lastStatus}).`);
 }
 
-export async function answerQuestion(question: string, history: HistoryTurn[]): Promise<string> {
+export async function answerQuestion(
+  question: string,
+  history: HistoryTurn[],
+  modelId?: string,
+): Promise<string> {
   const lastAnswer = [...history].reverse().find((turn) => turn.role === "model")?.parts[0]?.text;
   const system = lastAnswer
     ? `${SYSTEM_PROMPT}\n\nCONTEXTO INMEDIATO (última respuesta que diste):\n"""${lastAnswer.slice(0, 2000)}"""`
     : SYSTEM_PROMPT;
-  return complete(system, [...history, { role: "user", parts: [{ text: question }] }], false);
+
+  return complete(
+    system,
+    [...history, { role: "user", parts: [{ text: question }] }],
+    false,
+    modelId,
+  );
 }
 
 const suggestionsSchema = z.object({

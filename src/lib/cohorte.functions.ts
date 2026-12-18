@@ -14,6 +14,7 @@ const askSchema = z.object({
       }),
     )
     .max(60),
+  modelId: z.string().min(1).max(120).optional(),
 });
 
 export type AskResult =
@@ -27,7 +28,7 @@ export const askAssistant = createServerFn({ method: "POST" })
     if (detectPII(data.question).length > 0) return { ok: false, reason: "pii" };
     if (isSensitive(data.question)) return { ok: false, reason: "referral" };
     try {
-      const raw = await answerQuestion(data.question, data.history);
+      const raw = await answerQuestion(data.question, data.history, data.modelId);
       if (raw.trim() === "") return { ok: false, reason: "unavailable" };
       return { ok: true, reply: parseAssistantReply(raw) };
     } catch (error) {

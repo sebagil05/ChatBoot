@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
+import { OPENROUTER_AGENTS } from "@/agents";
 import {
   Dialog,
   DialogContent,
@@ -51,11 +52,11 @@ function toHistory(messages: ChatMessage[]): HistoryTurn[] {
     if (m.kind === "user" && !m.blocked) {
       history.push({ role: "user", parts: [{ text: m.text }] });
     } else if (m.kind === "answer") {
-      history.push({ role: "model", parts: [{ text: `${m.text}\nFUENTE: ${m.source.name}` }] });
+      history.push({ role: "model", parts: [{ text: `${m.text}\nFUENTE:${m.source.name}` }] });
     } else if (m.kind === "clarify") {
       history.push({
         role: "model",
-        parts: [{ text: `ACLARACION: ${m.question}\nOPCIONES: ${m.options.join(" | ")}` }],
+        parts: [{ text: `ACLARACION: ${m.question}\nOPCIONES:${m.options.join(" | ")}` }],
       });
     }
   }
@@ -80,6 +81,7 @@ export function CohorteApp() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [suggestions, setSuggestions] = useState<Suggestion[]>(FALLBACK_SUGGESTIONS);
   const [activeSource, setActiveSource] = useState<Source | null>(null);
+  const [selectedAgent, setSelectedAgent] = useState<string>(OPENROUTER_AGENTS[0]?.id ?? "");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const ask = useServerFn(askAssistant);
@@ -156,7 +158,7 @@ export function CohorteApp() {
         setStatus("error");
       };
       askMutation.mutate(
-        { data: { question: text, history } },
+        { data: { question: text, history, modelId: selectedAgent } },
         {
           onSuccess: (result) => {
             if (!result.ok) {
@@ -170,7 +172,7 @@ export function CohorteApp() {
         },
       );
     },
-    [askMutation, messages, status],
+    [askMutation, messages, status, selectedAgent],
   );
 
   const newChat = () => {
@@ -208,7 +210,7 @@ export function CohorteApp() {
       )}
       <aside
         className={cn(
-          "z-30 flex h-full w-[280px] shrink-0 flex-col gap-6 overflow-y-auto bg-sidebar bg-(image:--gradient-sidebar) p-4 text-sidebar-foreground",
+          "z-30 flex h-full w-70 shrink-0 flex-col gap-6 overflow-y-auto bg-sidebar bg-(image:--gradient-sidebar) p-4 text-sidebar-foreground",
           "fixed inset-y-0 left-0 md:static",
           !sidebarOpen && "hidden",
         )}
@@ -290,12 +292,23 @@ export function CohorteApp() {
               </button>
             )}
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-semibold">
-                Asistente Cohorte <span className="font-normal text-muted-foreground">v1.0</span>{" "}
-                <span aria-hidden className="text-sm">
-                  ⌄
-                </span>
-              </h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate text-lg font-semibold">
+                  Asistente Cohorte <span className="font-normal text-muted-foreground">v1.0</span>
+                </h1>
+                <select
+                  value={selectedAgent}
+                  onChange={(e) => setSelectedAgent(e.target.value)}
+                  aria-label="Seleccionar agente de IA"
+                  className="max-w-50 truncate rounded-lg border border-border bg-card px-2 py-1 text-xs font-medium text-foreground focus:border-brand focus:outline-none"
+                >
+                  {OPENROUTER_AGENTS.map((agent) => (
+                    <option key={agent.id} value={agent.id}>
+                      {agent.name} {agent.isFree ? "· Gratis" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <p className="flex items-center gap-2 truncate text-sm text-muted-foreground">
                 <span className="size-2 shrink-0 rounded-full bg-brand" aria-hidden />
                 IA de apoyo · Tú tienes el criterio
@@ -424,14 +437,14 @@ function StatusCard({ status, turns }: { status: Status; turns: number }) {
       sub: "text-sidebar-foreground/80",
       dot: "bg-highlight",
       title: "Listo para consultar",
-      subtitle: turns === 0 ? "Memoria limpia (0 turnos)" : `Memoria activa: ${turns} turnos`,
+      subtitle: turns === 0 ? "Memoria limpia (0 turnos)" : `Memoria activa: \${turns} turnos`,
     },
     loading: {
       box: "bg-warn-soft border-warn-border text-foreground",
       sub: "text-muted-foreground",
       dot: "bg-warn animate-pulse",
       title: "Procesando solicitud...",
-      subtitle: `Leyendo contexto (${Math.max(turns - 1, 0)} turnos previos)`,
+      subtitle: `Leyendo contexto (\${Math.max(turns - 1, 0)} turnos previos)`,
     },
     error: {
       box: "bg-danger-soft border-danger-border text-foreground",
