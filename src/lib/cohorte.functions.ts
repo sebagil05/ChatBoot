@@ -19,7 +19,8 @@ const askSchema = z.object({
 
 export type AskResult =
   | { ok: true; reply: ParsedReply }
-  | { ok: false; reason: "pii" | "referral" | "unavailable" };
+  | { ok: false; reason: "pii" | "referral" | "unavailable" }
+  | { ok: false; reason: "unavailable"; detail?: string };
 
 export const askAssistant = createServerFn({ method: "POST" })
   .inputValidator((data) => askSchema.parse(data))
@@ -31,9 +32,10 @@ export const askAssistant = createServerFn({ method: "POST" })
       if (raw.trim() === "") return { ok: false, reason: "unavailable" };
       return { ok: true, reply: parseAssistantReply(raw) };
     } catch (error) {
-      console.error("Fallo al consultar la IA", error);
-      return { ok: false, reason: "unavailable" };
-    }
+  console.error("Fallo al consultar la IA", error);
+  const detail = error instanceof Error ? error.message : String(error);
+  return { ok: false, reason: "unavailable", detail };
+  }
   });
 
 export const getSuggestions = createServerFn({ method: "POST" }).handler(async () =>
