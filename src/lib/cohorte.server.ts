@@ -30,7 +30,7 @@ Deben ser exactamente 4, en este orden:
 Cada pregunta en español, de menos de 110 caracteres, sin datos personales.`;
 
 const OPENROUTER_FALLBACK_MODELS = ["openrouter/free"] as const;
-const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
+const GEMINI_DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const ATTEMPTS_PER_MODEL = 2;
 
 const openRouterResponse = z.object({

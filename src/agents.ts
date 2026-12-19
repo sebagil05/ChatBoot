@@ -1,15 +1,7 @@
-export interface AgentModel {
-  id: string;
-  name: string;
-  provider: string;
-  description: string;
-  isFree?: boolean;
-}
-
 export const OPENROUTER_AGENTS: AgentModel[] = [
   {
-    id: "gemini-2.5-flash",
-    name: "Gemini 2.5 Flash",
+    id: "gemini-3.5-flash-lite",
+    name: "Gemini 3.5 Flash-Lite",
     provider: "Google",
     description: "Modelo rápido y estable de Google con tu GEMINI_API_KEY.",
     isFree: true,
@@ -23,4 +15,4 @@ export const OPENROUTER_AGENTS: AgentModel[] = [
   },
 ];
 
-export const DEFAULT_AGENT_ID = OPENROUTER_AGENTS[0]?.id ?? "gemini-2.5-flash";
+export const DEFAULT_AGENT_ID = OPENROUTER_AGENTS[0]?.id ?? "gemini-3.5-flash-lite";
