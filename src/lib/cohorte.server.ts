@@ -30,7 +30,7 @@ Deben ser exactamente 4, en este orden:
 Cada pregunta en español, de menos de 110 caracteres, sin datos personales.`;
 
 const OPENROUTER_FALLBACK_MODELS = ["openrouter/free"] as const;
-
+const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
 const ATTEMPTS_PER_MODEL = 2;
 
 const openRouterResponse = z.object({
@@ -47,7 +47,7 @@ const openRouterResponse = z.object({
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function getApiKey(): string | undefined {
+function getOpenRouterApiKey(): string | undefined {
   return (
     process.env["OPENROUTER_API_KEY"] ||
     process.env["VITE_OPENROUTER_API_KEY"] ||
@@ -55,7 +55,67 @@ function getApiKey(): string | undefined {
       ? (import.meta as unknown as { env?: Record<string, string | undefined> }).env
           ?.["OPENROUTER_API_KEY"]
       : undefined)
+  )?.trim();
+}
+
+function getGeminiApiKey(): string | undefined {
+  return (
+    process.env["GEMINI_API_KEY"] ||
+    process.env["VITE_GEMINI_API_KEY"] ||
+    (typeof import.meta !== "undefined"
+      ? (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+          ?.["GEMINI_API_KEY"]
+      : undefined)
+  )?.trim();
+}
+
+async function callGemini(
+  model: string,
+  system: string,
+  contents: HistoryTurn[],
+  json = false,
+): Promise<string> {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) {
+    throw new Error(
+      "GEMINI_API_KEY no está configurada en el entorno (.env o secretos del servidor).",
+    );
+  }
+
+  const geminiContents = contents.map((turn) => ({
+    role: turn.role === "model" ? "model" : "user",
+    parts: [{ text: turn.parts.map((part) => part.text ?? "").join("\n") }],
+  }));
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: system }] },
+        contents: geminiContents,
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 2048,
+          ...(json ? { responseMimeType: "application/json" } : {}),
+        },
+      }),
+    },
   );
+
+  const rawBody = await response.text();
+  if (!response.ok) {
+    throw new Error(
+      `Gemini respondió con error ${response.status}: ${rawBody.slice(0, 200)}`,
+    );
+  }
+
+  const data = JSON.parse(rawBody) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+
+  return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? "";
 }
 
 async function complete(
@@ -64,10 +124,21 @@ async function complete(
   json: boolean,
   preferredModel?: string,
 ): Promise<string> {
-  const apiKey = getApiKey();
-  if (!apiKey) {
+  const primary = preferredModel || DEFAULT_AGENT_ID;
+
+  // 1. Si el modelo seleccionado es de Gemini, llama directamente a la API de Gemini
+  if (primary.startsWith("gemini-")) {
+    return callGemini(primary, system, contents, json);
+  }
+
+  // 2. Si no, intenta con OpenRouter
+  const openRouterKey = getOpenRouterApiKey();
+  if (!openRouterKey) {
+    if (getGeminiApiKey()) {
+      return callGemini(GEMINI_DEFAULT_MODEL, system, contents, json);
+    }
     throw new Error(
-      "OPENROUTER_API_KEY no está configurada en el entorno (.env o secretos del servidor).",
+      "OPENROUTER_API_KEY ni GEMINI_API_KEY están configuradas en el servidor.",
     );
   }
 
@@ -79,7 +150,6 @@ async function complete(
     })),
   ];
 
-  const primary = preferredModel || DEFAULT_AGENT_ID;
   const modelsToTry = [primary, ...OPENROUTER_FALLBACK_MODELS.filter((m) => m !== primary)];
 
   let lastStatus = 0;
@@ -96,7 +166,7 @@ async function complete(
       const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: `Bearer ${openRouterKey}`,
           "Content-Type": "application/json",
           "HTTP-Referer": "http://localhost:8080",
           "X-Title": "Asistente Cohorte",
@@ -105,8 +175,6 @@ async function complete(
       });
 
       lastStatus = response.status;
-
-      // Leemos el cuerpo una sola vez como texto para evitar "Body is unusable"
       const rawBody = await response.text();
 
       if (response.ok) {
@@ -115,7 +183,9 @@ async function complete(
           const text = data.choices?.[0]?.message?.content?.trim() ?? "";
           if (text) return text;
         } catch {
-          console.error(`[OpenRouter] Respuesta JSON inválida de ${model}: ${rawBody.slice(0, 300)}`);
+          console.error(
+            `[OpenRouter] Respuesta JSON inválida de ${model}: ${rawBody.slice(0, 300)}`,
+          );
         }
         continue;
       }
@@ -133,6 +203,14 @@ async function complete(
       }
       if (attempt < ATTEMPTS_PER_MODEL - 1) await wait(800 * (attempt + 1));
     }
+  }
+
+  // 3. Respaldo automático a Gemini si OpenRouter devolvió 429/503 o no estuvo disponible
+  if (getGeminiApiKey()) {
+    console.warn(
+      `[OpenRouter] Falló (último código: ${lastStatus}). Usando Gemini como respaldo.`,
+    );
+    return callGemini(GEMINI_DEFAULT_MODEL, system, contents, json);
   }
 
   throw new Error(
@@ -169,7 +247,7 @@ export async function generateSuggestions(): Promise<Suggestion[]> {
     const raw = await complete(
       "Respondes únicamente con un objeto JSON válido, sin texto adicional, sin saludos y sin bloques markdown.",
       [{ role: "user", parts: [{ text: SUGGESTIONS_PROMPT }] }],
-      false, // false evita errores 400 o JSON truncado en modelos gratuitos
+      true,
     );
 
     const cleaned = raw.replace(/```json\s*/gi, "").replace(/```/g, "").trim();

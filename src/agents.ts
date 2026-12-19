@@ -8,27 +8,19 @@ export interface AgentModel {
 
 export const OPENROUTER_AGENTS: AgentModel[] = [
   {
-    id: "openrouter/free",
-    name: "Auto (Gratis)",
-    provider: "OpenRouter",
-    description: "Elige automáticamente un modelo gratuito de chat disponible.",
-    isFree: true,
-  },
-  // Ejemplo: reemplaza estos IDs por los que copies directamente de openrouter.ai/models
-  {
-    id: "meta-llama/llama-3.3-70b-instruct:free",
-    name: "Llama 3.3 70B",
-    provider: "Meta",
-    description: "Modelo gratuito de chat de Meta.",
-    isFree: true,
-  },
-  {
-    id: "google/gemma-3-27b-it:free",
-    name: "Gemma 3 27B",
+    id: "gemini-2.5-flash",
+    name: "Gemini 2.5 Flash",
     provider: "Google",
-    description: "Modelo gratuito de chat de Google.",
+    description: "Modelo rápido y estable de Google con tu GEMINI_API_KEY.",
+    isFree: true,
+  },
+  {
+    id: "openrouter/free",
+    name: "Auto (OpenRouter Gratis)",
+    provider: "OpenRouter",
+    description: "Respaldo automático con modelos gratuitos de OpenRouter.",
     isFree: true,
   },
 ];
 
-export const DEFAULT_AGENT_ID = OPENROUTER_AGENTS[0]?.id ?? "openrouter/free";
+export const DEFAULT_AGENT_ID = OPENROUTER_AGENTS[0]?.id ?? "gemini-2.5-flash";
