@@ -24,7 +24,6 @@ export type AskResult =
 export const askAssistant = createServerFn({ method: "POST" })
   .inputValidator((data) => askSchema.parse(data))
   .handler(async ({ data }): Promise<AskResult> => {
-    // Same checks as the chat screen: private data and high-impact topics never reach the AI.
     if (detectPII(data.question).length > 0) return { ok: false, reason: "pii" };
     if (isSensitive(data.question)) return { ok: false, reason: "referral" };
     try {

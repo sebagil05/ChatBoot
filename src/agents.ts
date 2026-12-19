@@ -36,3 +36,5 @@ export const OPENROUTER_AGENTS: AgentModel[] = [
     isFree: true,
   },
 ];
+
+export const DEFAULT_AGENT_ID = OPENROUTER_AGENTS[0]?.id ?? "google/gemini-2.0-flash-lite-preview-02-05:free";

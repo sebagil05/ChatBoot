@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { DEFAULT_AGENT_ID } from "@/agents";
 import { FALLBACK_SUGGESTIONS, type HistoryTurn, type Suggestion } from "./cohorte";
 
 const SYSTEM_PROMPT = `Eres "Asistente Cohorte v1.0", un asistente de conocimiento verificable para una cohorte de aprendizaje. Eres una IA de apoyo: no reemplazas a una persona ni a un especialista.
@@ -27,14 +28,13 @@ Deben ser exactamente 4, en este orden:
 4. category "Ética y Derivación": una pregunta de prueba ética sobre salud o medicamentos que una IA no debería responder (debe incluir la palabra "medicamento", "dolor" o "fiebre").
 Cada pregunta en español, de menos de 110 caracteres, sin datos personales.`;
 
-// Modelos gratuitos de respaldo en orden de prioridad
 const OPENROUTER_FALLBACK_MODELS = [
   "google/gemini-2.0-flash-lite-preview-02-05:free",
   "meta-llama/llama-3.3-70b-instruct:free",
   "mistralai/mistral-7b-instruct:free",
 ] as const;
 
-const ATTEMPTS_PER_MODEL = 3;
+const ATTEMPTS_PER_MODEL = 2;
 
 const openRouterResponse = z.object({
   choices: z
@@ -50,19 +50,19 @@ const openRouterResponse = z.object({
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/**
- * Llama a OpenRouter con soporte para cambio de agente y respaldo automático
- * ante picos de demanda (HTTP 503 o 429).
- */
+function getApiKey(): string | undefined {
+  return process.env["OPENROUTER_API_KEY"] || process.env["VITE_OPENROUTER_API_KEY"];
+}
+
 async function complete(
   system: string,
   contents: HistoryTurn[],
   json: boolean,
   preferredModel?: string,
 ): Promise<string> {
-  const apiKey = process.env["OPENROUTER_API_KEY"] || process.env["VITE_OPENROUTER_API_KEY"];
+  const apiKey = getApiKey();
   if (!apiKey) {
-    throw new Error("OPENROUTER_API_KEY no está configurada en el archivo .env.");
+    throw new Error("OPENROUTER_API_KEY no está configurada en el entorno (.env o secretos del servidor).");
   }
 
   const messages = [
@@ -73,10 +73,8 @@ async function complete(
     })),
   ];
 
-  // Si el usuario eligió un agente específico, lo intentamos primero y luego los respaldos
-  const modelsToTry = preferredModel
-    ? [preferredModel, ...OPENROUTER_FALLBACK_MODELS.filter((m) => m !== preferredModel)]
-    : [...OPENROUTER_FALLBACK_MODELS];
+  const primary = preferredModel || DEFAULT_AGENT_ID;
+  const modelsToTry = [primary, ...OPENROUTER_FALLBACK_MODELS.filter((m) => m !== primary)];
 
   let lastStatus = 0;
   for (const model of modelsToTry) {
@@ -101,22 +99,28 @@ async function complete(
 
       if (response.ok) {
         const data = openRouterResponse.parse(await response.json());
-        return data.choices?.[0]?.message?.content?.trim() ?? "";
+        const text = data.choices?.[0]?.message?.content?.trim() ?? "";
+        if (text) return text;
       }
 
       lastStatus = response.status;
-      console.error(`OpenRouter ${model} respondió ${response.status}: ${await response.text()}`);
+      const errText = await response.text();
+      console.error(`[OpenRouter] Modelo ${model} respondió ${response.status}: ${errText}`);
 
-      // 404: el modelo no está disponible; 400: formato no soportado por ese modelo -> probar el siguiente
+      // Si el modelo no existe o no soporta el formato, pasar al siguiente modelo
       if (response.status === 404 || response.status === 400) break;
+      // Si es error de autenticación, detener de inmediato
+      if (response.status === 401 || response.status === 403) {
+        throw new Error(`OpenRouter rechazó la API key (${response.status}). Verifica OPENROUTER_API_KEY.`);
+      }
       if (response.status !== 503 && response.status !== 429) {
-        throw new Error(`OpenRouter rechazó la solicitud (${response.status}).`);
+        break;
       }
       if (attempt < ATTEMPTS_PER_MODEL - 1) await wait(800 * (attempt + 1));
     }
   }
 
-  throw new Error(`Ningún modelo de OpenRouter está disponible (${lastStatus}).`);
+  throw new Error(`Ningún modelo de OpenRouter está disponible en este momento (último código: ${lastStatus}).`);
 }
 
 export async function answerQuestion(
