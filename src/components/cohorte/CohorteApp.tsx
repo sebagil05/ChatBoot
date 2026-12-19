@@ -52,15 +52,14 @@ function toHistory(messages: ChatMessage[]): HistoryTurn[] {
     if (m.kind === "user" && !m.blocked) {
       history.push({ role: "user", parts: [{ text: m.text }] });
     } else if (m.kind === "answer") {
-      history.push({ role: "model", parts: [{ text: `${m.text}\nFUENTE:${m.source.name}` }] });
+      history.push({ role: "model", parts: [{ text: `${m.text}\nFUENTE: ${m.source.name}` }] });
     } else if (m.kind === "clarify") {
       history.push({
         role: "model",
-        parts: [{ text: `ACLARACION: ${m.question}\nOPCIONES:${m.options.join(" | ")}` }],
+        parts: [{ text: `ACLARACION: ${m.question}\nOPCIONES: ${m.options.join(" | ")}` }],
       });
     }
   }
-  // Gemini expects the memory to end on a model turn before the new question.
   while (history.at(-1)?.role === "user") history.pop();
   return history;
 }
@@ -90,9 +89,9 @@ export function CohorteApp() {
   const { mutate: loadSuggestions } = useMutation({
     mutationFn: fetchSuggestions,
     onSuccess: (list) => setSuggestions(list),
+    onError: (err) => console.error("Error cargando sugerencias:", err),
   });
 
-  // Restore the saved conversation, or ask for fresh suggestions when the chat starts empty.
   useEffect(() => {
     let saved: ChatMessage[] = [];
     try {
@@ -113,7 +112,6 @@ export function CohorteApp() {
   }, [messages, hydrated]);
 
   useEffect(() => {
-    // The empty state starts at its top so the heading stays visible on small screens.
     const top = messages.length === 0 ? 0 : (scrollRef.current?.scrollHeight ?? 0);
     scrollRef.current?.scrollTo({ top, behavior: "smooth" });
   }, [messages, status]);
@@ -292,23 +290,9 @@ export function CohorteApp() {
               </button>
             )}
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-lg font-semibold">
-                  Asistente Cohorte <span className="font-normal text-muted-foreground">v1.0</span>
-                </h1>
-                <select
-                  value={selectedAgent}
-                  onChange={(e) => setSelectedAgent(e.target.value)}
-                  aria-label="Seleccionar agente de IA"
-                  className="max-w-50 truncate rounded-lg border border-border bg-card px-2 py-1 text-xs font-medium text-foreground focus:border-brand focus:outline-none"
-                >
-                  {OPENROUTER_AGENTS.map((agent) => (
-                    <option key={agent.id} value={agent.id}>
-                      {agent.name} {agent.isFree ? "· Gratis" : ""}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <h1 className="truncate text-lg font-semibold">
+                Asistente Cohorte <span className="font-normal text-muted-foreground">v1.0</span>
+              </h1>
               <p className="flex items-center gap-2 truncate text-sm text-muted-foreground">
                 <span className="size-2 shrink-0 rounded-full bg-brand" aria-hidden />
                 IA de apoyo · Tú tienes el criterio
@@ -337,9 +321,85 @@ export function CohorteApp() {
               ))}
               {status === "loading" && (
                 <AssistantShell>
-                  <p className="animate-pulse text-[15px] text-muted-foreground">
-                    Consultando fuentes…
-                  </p>
+                  <div className="relative flex w-full max-w-sm items-center gap-3 overflow-hidden rounded-2xl border border-border bg-card/80 px-4 py-3 text-[15px] text-muted-foreground shadow-sm">
+                    {/* Animación de la nube voladora */}
+                    <div className="relative flex h-10 w-16 shrink-0 items-center justify-center">
+                      {/* Estela de viento */}
+                      <span
+                        className="absolute left-0 top-1/2 h-0.5 w-4 -translate-y-1/2 animate-pulse rounded-full bg-amber-300/70"
+                        aria-hidden
+                      />
+                      <span
+                        className="absolute left-1 bottom-2 h-0.5 w-3 animate-pulse rounded-full bg-amber-200/70 [animation-delay:150ms]"
+                        aria-hidden
+                      />
+
+                      {/* Personaje + Nube flotando */}
+                      <div className="animate-bounce [animation-duration:1.4s]">
+                        <svg
+                          viewBox="0 0 64 48"
+                          className="h-10 w-12 drop-shadow-sm"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                          aria-hidden
+                        >
+                          {/* Cabello / silueta estilo Goku */}
+                          <path
+                            d="M28 8 L32 3 L35 9 L40 5 L38 11 L43 12 L37 15 L31 14 L25 16 L27 11 L22 9 Z"
+                            fill="#1E1B18"
+                          />
+                          {/* Cabeza */}
+                          <circle cx="33" cy="17" r="4.5" fill="#F6C9A0" />
+                          {/* Gi naranja */}
+                          <path
+                            d="M28 22 C28 20, 38 20, 38 22 L40 30 L26 30 Z"
+                            fill="#F97316"
+                          />
+                          {/* Cinturón azul */}
+                          <rect x="27" y="27" width="12" height="2.2" rx="1" fill="#1D4ED8" />
+                          {/* Báculo sagrado */}
+                          <line
+                            x1="23"
+                            y1="25"
+                            x2="41"
+                            y2="14"
+                            stroke="#DC2626"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                          />
+
+                          {/* Nube Voladora (Kinto'un) */}
+                          <path
+                            d="M14 37 C10 37, 8 33, 12 30 C13 26, 18 25, 22 27 C25 24, 31 24, 35 27 C40 25, 46 27, 47 31 C52 31, 54 36, 49 38 C46 40, 19 40, 14 37 Z"
+                            fill="#FACC15"
+                            stroke="#EAB308"
+                            strokeWidth="1.5"
+                          />
+                          <path
+                            d="M18 35 C22 36, 38 36, 44 34"
+                            stroke="#FEF08A"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </div>
+                    </div>
+
+                    {/* Texto + puntos */}
+                    <div className="flex flex-col">
+                      <span className="text-sm font-medium text-foreground">
+                        Buscando respuesta...
+                      </span>
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        Consultando fuentes
+                        <span className="inline-flex gap-0.5" aria-hidden>
+                          <span className="size-1 animate-bounce rounded-full bg-amber-500 [animation-delay:-0.3s]" />
+                          <span className="size-1 animate-bounce rounded-full bg-amber-500 [animation-delay:-0.15s]" />
+                          <span className="size-1 animate-bounce rounded-full bg-amber-500" />
+                        </span>
+                      </span>
+                    </div>
+                  </div>
                 </AssistantShell>
               )}
             </div>
@@ -358,6 +418,18 @@ export function CohorteApp() {
               aria-label="Escribe tu consulta"
               className="min-w-0 flex-1 bg-transparent py-2 text-base outline-hidden placeholder:text-muted-foreground"
             />
+            <select
+              value={selectedAgent}
+              onChange={(e) => setSelectedAgent(e.target.value)}
+              aria-label="Seleccionar agente de IA"
+              className="max-w-36 shrink-0 truncate rounded-full border border-border bg-muted/50 px-3 py-1.5 text-xs font-medium text-foreground focus:border-brand focus:outline-none sm:max-w-44"
+            >
+              {OPENROUTER_AGENTS.map((agent) => (
+                <option key={agent.id} value={agent.id}>
+                  {agent.name} {agent.isFree ? "· Gratis" : ""}
+                </option>
+              ))}
+            </select>
             <button
               type="submit"
               aria-label="Enviar consulta"
@@ -437,14 +509,14 @@ function StatusCard({ status, turns }: { status: Status; turns: number }) {
       sub: "text-sidebar-foreground/80",
       dot: "bg-highlight",
       title: "Listo para consultar",
-      subtitle: turns === 0 ? "Memoria limpia (0 turnos)" : `Memoria activa: \${turns} turnos`,
+      subtitle: turns === 0 ? "Memoria limpia (0 turnos)" : `Memoria activa: ${turns} turnos`,
     },
     loading: {
       box: "bg-warn-soft border-warn-border text-foreground",
       sub: "text-muted-foreground",
       dot: "bg-warn animate-pulse",
       title: "Procesando solicitud...",
-      subtitle: `Leyendo contexto (\${Math.max(turns - 1, 0)} turnos previos)`,
+      subtitle: `Leyendo contexto (${Math.max(turns - 1, 0)} turnos previos)`,
     },
     error: {
       box: "bg-danger-soft border-danger-border text-foreground",

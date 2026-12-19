@@ -8,33 +8,33 @@ export interface AgentModel {
 
 export const OPENROUTER_AGENTS: AgentModel[] = [
   {
-    id: "google/gemini-2.0-flash-lite-preview-02-05:free",
-    name: "Gemini 2.0 Flash Lite",
-    provider: "Google",
-    description: "Rápido y ligero para consultas educativas.",
+    id: "nvidia/nemotron-3.5-decision-8b:free",
+    name: "NVIDIA Nemotron 3.5 Decision 8B",
+    provider: "NVIDIA",
+    description: "Modelo gratuito de NVIDIA.",
     isFree: true,
   },
   {
-    id: "meta-llama/llama-3.3-70b-instruct:free",
-    name: "Llama 3.3 70B",
-    provider: "Meta",
-    description: "Buen razonamiento general y redacción.",
+    id: "langchain/raven-1:free",
+    name: "LangChain Raven-1",
+    provider: "LangChain",
+    description: "Modelo gratuito con alto uso semanal en OpenRouter.",
     isFree: true,
   },
   {
-    id: "deepseek/deepseek-r1:free",
-    name: "DeepSeek R1",
-    provider: "DeepSeek",
-    description: "Enfocado en lógica paso a paso y código.",
+    id: "recursive/flint-1.1:free",
+    name: "Recursive Flint 1.1",
+    provider: "Recursive",
+    description: "Modelo gratuito de Recursive.",
     isFree: true,
   },
   {
-    id: "mistralai/mistral-7b-instruct:free",
-    name: "Mistral 7B",
-    provider: "Mistral",
-    description: "Modelo ágil para respuestas concisas.",
+    id: "scaledown/toolcall-fast:free",
+    name: "ScaleDown Toolcall Fast",
+    provider: "ScaleDown",
+    description: "Modelo rápido gratuito orientado a respuestas ágiles.",
     isFree: true,
   },
 ];
 
-export const DEFAULT_AGENT_ID = OPENROUTER_AGENTS[0]?.id ?? "google/gemini-2.0-flash-lite-preview-02-05:free";
+export const DEFAULT_AGENT_ID = OPENROUTER_AGENTS[0]?.id ?? "openrouter/free";

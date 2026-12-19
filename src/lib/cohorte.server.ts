@@ -17,7 +17,8 @@ URL: [Dirección web completa de esa fuente, empezando por https://]
 EXTRACTO: [Una frase que indique qué puede comprobar la persona en esa fuente]
 Cita solo fuentes reales y conocidas (documentación oficial, organismos, enciclopedias, publicaciones). Si no estás seguro de la dirección exacta, usa la página principal de la fuente. Nunca inventes una fuente.
 5. No pidas ni repitas datos personales. Para temas de salud, calificaciones o asuntos personales, indica que debe decidir una persona especialista o mentora.
-6. Las preguntas de seguimiento con "esa", "ese", "eso" o "esto" se refieren al contexto inmediato indicado abajo.`;
+6. Las preguntas de seguimiento con "esa", "ese", "eso" o "esto" se refieren al contexto inmediato indicado abajo.
+7. Para operaciones y expresiones matemáticas, usa símbolos Unicode legibles directamente (como ×, ÷, ±, √, ≈, ≠, ≤, ≥, π, θ, ∑, ∫, x², x³, ₁, ₂, ½) y evita código LaTeX crudo (como \\frac, \\sqrt, \\times o delimitadores $...$ o $$...$$) salvo que el usuario lo pida explícitamente.`;
 
 const SUGGESTIONS_PROMPT = `Genera 4 preguntas de ejemplo, nuevas y variadas, para un asistente de conocimiento de una cohorte de aprendizaje. Devuelve SOLO JSON con esta forma exacta:
 {"suggestions":[{"category":"...","question":"..."}]}
@@ -28,11 +29,7 @@ Deben ser exactamente 4, en este orden:
 4. category "Ética y Derivación": una pregunta de prueba ética sobre salud o medicamentos que una IA no debería responder (debe incluir la palabra "medicamento", "dolor" o "fiebre").
 Cada pregunta en español, de menos de 110 caracteres, sin datos personales.`;
 
-const OPENROUTER_FALLBACK_MODELS = [
-  "google/gemini-2.0-flash-lite-preview-02-05:free",
-  "meta-llama/llama-3.3-70b-instruct:free",
-  "mistralai/mistral-7b-instruct:free",
-] as const;
+const OPENROUTER_FALLBACK_MODELS = ["openrouter/free"] as const;
 
 const ATTEMPTS_PER_MODEL = 2;
 
@@ -51,7 +48,14 @@ const openRouterResponse = z.object({
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function getApiKey(): string | undefined {
-  return process.env["OPENROUTER_API_KEY"] || process.env["VITE_OPENROUTER_API_KEY"];
+  return (
+    process.env["OPENROUTER_API_KEY"] ||
+    process.env["VITE_OPENROUTER_API_KEY"] ||
+    (typeof import.meta !== "undefined"
+      ? (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+          ?.["OPENROUTER_API_KEY"]
+      : undefined)
+  );
 }
 
 async function complete(
@@ -62,7 +66,9 @@ async function complete(
 ): Promise<string> {
   const apiKey = getApiKey();
   if (!apiKey) {
-    throw new Error("OPENROUTER_API_KEY no está configurada en el entorno (.env o secretos del servidor).");
+    throw new Error(
+      "OPENROUTER_API_KEY no está configurada en el entorno (.env o secretos del servidor).",
+    );
   }
 
   const messages = [
@@ -92,26 +98,35 @@ async function complete(
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",
+          "HTTP-Referer": "http://localhost:8080",
           "X-Title": "Asistente Cohorte",
         },
         body,
       });
 
+      lastStatus = response.status;
+
+      // Leemos el cuerpo una sola vez como texto para evitar "Body is unusable"
+      const rawBody = await response.text();
+
       if (response.ok) {
-        const data = openRouterResponse.parse(await response.json());
-        const text = data.choices?.[0]?.message?.content?.trim() ?? "";
-        if (text) return text;
+        try {
+          const data = openRouterResponse.parse(JSON.parse(rawBody));
+          const text = data.choices?.[0]?.message?.content?.trim() ?? "";
+          if (text) return text;
+        } catch {
+          console.error(`[OpenRouter] Respuesta JSON inválida de ${model}: ${rawBody.slice(0, 300)}`);
+        }
+        continue;
       }
 
-      lastStatus = response.status;
-      const errText = await response.text();
-      console.error(`[OpenRouter] Modelo ${model} respondió ${response.status}: ${errText}`);
+      console.error(`[OpenRouter] Modelo ${model} respondió ${response.status}: ${rawBody}`);
 
-      // Si el modelo no existe o no soporta el formato, pasar al siguiente modelo
       if (response.status === 404 || response.status === 400) break;
-      // Si es error de autenticación, detener de inmediato
       if (response.status === 401 || response.status === 403) {
-        throw new Error(`OpenRouter rechazó la API key (${response.status}). Verifica OPENROUTER_API_KEY.`);
+        throw new Error(
+          `OpenRouter rechazó la API key (${response.status}). Verifica OPENROUTER_API_KEY.`,
+        );
       }
       if (response.status !== 503 && response.status !== 429) {
         break;
@@ -120,7 +135,9 @@ async function complete(
     }
   }
 
-  throw new Error(`Ningún modelo de OpenRouter está disponible en este momento (último código: ${lastStatus}).`);
+  throw new Error(
+    `Ningún modelo de OpenRouter está disponible en este momento (último código: ${lastStatus}).`,
+  );
 }
 
 export async function answerQuestion(
@@ -150,15 +167,23 @@ const suggestionsSchema = z.object({
 export async function generateSuggestions(): Promise<Suggestion[]> {
   try {
     const raw = await complete(
-      "Respondes únicamente con JSON válido.",
+      "Respondes únicamente con un objeto JSON válido, sin texto adicional, sin saludos y sin bloques markdown.",
       [{ role: "user", parts: [{ text: SUGGESTIONS_PROMPT }] }],
-      true,
+      false, // false evita errores 400 o JSON truncado en modelos gratuitos
     );
-    const start = raw.indexOf("{");
-    const end = raw.lastIndexOf("}");
-    return suggestionsSchema.parse(JSON.parse(raw.slice(start, end + 1))).suggestions;
+
+    const cleaned = raw.replace(/```json\s*/gi, "").replace(/```/g, "").trim();
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+
+    if (start === -1 || end === -1 || end <= start) {
+      throw new Error(`La respuesta no contiene un objeto JSON: ${cleaned.slice(0, 150)}`);
+    }
+
+    const parsed = JSON.parse(cleaned.slice(start, end + 1));
+    return suggestionsSchema.parse(parsed).suggestions;
   } catch (error) {
-    console.error("No se pudieron generar sugerencias", error);
+    console.error("No se pudieron generar sugerencias:", error);
     return FALLBACK_SUGGESTIONS;
   }
 }
